@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ISP Control Center</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">OPERACION ISP</p>
+        <h1>Control Center</h1>
+      </div>
+      <span id="health" class="status">Conectando...</span>
+    </header>
+
+    <section class="hero">
+      <div>
+        <p class="eyebrow">RESUMEN EN TIEMPO REAL</p>
+        <h2>La operacion, en una sola vista.</h2>
+        <p class="muted">Clientes, contratos, inventario y solicitudes listos para seguimiento.</p>
+      </div>
+      <a class="action" href="/api/reportes/operativos" target="_blank">Ver API</a>
+    </section>
+
+    <section id="metrics" class="metrics" aria-label="Metricas operativas"></section>
+
+    <section class="grid">
+      <article class="panel">
+        <div class="panel-head"><h3>Solicitudes abiertas</h3><span class="badge">Soporte</span></div>
+        <div id="requests" class="rows"></div>
+      </article>
+      <article class="panel">
+        <div class="panel-head"><h3>Inventario</h3><span class="badge badge-warm">Equipos</span></div>
+        <div id="inventory" class="inventory"></div>
+      </article>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

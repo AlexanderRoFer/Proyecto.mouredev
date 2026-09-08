@@ -18,6 +18,9 @@ Desarrollar una versión funcional inicial con:
 - `src/app.js`: punto de entrada del backend
 - `src/services/`: lógica de negocio por dominio
 - `src/data/store.js`: datos en memoria para simular la base de datos
+- `public/`: dashboard operativo servido por Express
+- `docs/api.md`: rutas disponibles y operaciones de estado
+- `docs/database.sql`: esquema inicial para migración a PostgreSQL
 - `test/`: pruebas mínimas de verificación
 
 ## Pasos de ejecución
@@ -37,14 +40,22 @@ npm install
 npm start
 ```
 
-La API quedará disponible en:
+La interfaz y API quedan disponibles en:
 
+- http://localhost:3000/
 - http://localhost:3000/health
 - http://localhost:3000/api/clientes
 - http://localhost:3000/api/contratos
 - http://localhost:3000/api/equipos
 - http://localhost:3000/api/solicitudes
 - http://localhost:3000/api/reportes/operativos
+
+Para ejecutar las pruebas:
+
+```bash
+npm test
+npm audit
+```
 
 ### Paso 3: ejecutar pruebas
 
@@ -69,12 +80,15 @@ Mantiene instalaciones, mantenimientos y fallas.
 ### Reportes
 Entrega métricas operativas clave para el negocio.
 
+### Operacion
+El backend permite cambiar estados de contratos, servicios, equipos y solicitudes. Tambien permite devolver una asignacion y liberar el equipo para inventario.
+
 ## Siguiente evolución sugerida
 
-Este proyecto es una base inicial. La siguiente etapa podría incluir:
+El almacenamiento actual sigue siendo temporal y vive en memoria. La siguiente etapa de produccion debe incluir:
 
 - persistencia real en PostgreSQL
 - autenticación JWT
 - documentación Swagger
-- frontend con React
+- permisos por rol
 - despliegue con Vercel/Render

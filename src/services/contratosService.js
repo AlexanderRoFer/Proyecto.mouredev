@@ -1,7 +1,8 @@
 // Servicio de contratos.
 // Aquí se centraliza la lógica relacionada con la contratación de servicios.
 
-const { contratos, planes } = require('../data/store');
+const { contratos, planes, clientes } = require('../data/store');
+const { validarCamposRequeridos } = require('../utils/validacion');
 
 function listarContratos() {
   return contratos;
@@ -12,7 +13,14 @@ function obtenerContratoPorId(id) {
 }
 
 function crearContrato(contrato) {
+  validarCamposRequeridos(contrato, ['clienteId', 'planId', 'fechaInicio', 'fechaFin']);
+
+  const cliente = clientes.find((item) => item.id === Number(contrato.clienteId));
   const plan = planes.find((item) => item.id === Number(contrato.planId));
+
+  if (!cliente) {
+    throw new Error('El cliente indicado no existe');
+  }
 
   if (!plan) {
     throw new Error('El plan indicado no existe');
@@ -31,8 +39,25 @@ function crearContrato(contrato) {
   return nuevoContrato;
 }
 
+function actualizarEstadoContrato(id, estado) {
+  const contrato = obtenerContratoPorId(id);
+  const estadosPermitidos = ['pendiente', 'activo', 'suspendido', 'cancelado'];
+
+  if (!contrato) {
+    throw new Error('Contrato no encontrado');
+  }
+
+  if (!estadosPermitidos.includes(estado)) {
+    throw new Error('El estado del contrato no es válido');
+  }
+
+  contrato.estado = estado;
+  return contrato;
+}
+
 module.exports = {
   listarContratos,
   obtenerContratoPorId,
-  crearContrato
+  crearContrato,
+  actualizarEstadoContrato
 };

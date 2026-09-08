@@ -36,8 +36,25 @@ function crearServicio(servicio) {
   return nuevoServicio;
 }
 
+function actualizarEstadoServicio(id, estado) {
+  const servicio = obtenerServicioPorId(id);
+  const estadosPermitidos = ['pendiente', 'activo', 'suspendido', 'cancelado'];
+
+  if (!servicio) {
+    throw new Error('Servicio no encontrado');
+  }
+
+  if (!estadosPermitidos.includes(estado)) {
+    throw new Error('El estado del servicio no es válido');
+  }
+
+  servicio.estado = estado;
+  return servicio;
+}
+
 module.exports = {
   listarServicios,
   obtenerServicioPorId,
-  crearServicio
+  crearServicio,
+  actualizarEstadoServicio
 };

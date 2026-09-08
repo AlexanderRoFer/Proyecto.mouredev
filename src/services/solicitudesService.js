@@ -21,7 +21,24 @@ function crearSolicitud(solicitud) {
   return nuevaSolicitud;
 }
 
+function actualizarEstadoSolicitud(id, estado) {
+  const solicitud = solicitudes.find((item) => item.id === Number(id));
+  const estadosPermitidos = ['abierta', 'en_proceso', 'resuelta', 'cerrada'];
+
+  if (!solicitud) {
+    throw new Error('Solicitud no encontrada');
+  }
+
+  if (!estadosPermitidos.includes(estado)) {
+    throw new Error('El estado de la solicitud no es válido');
+  }
+
+  solicitud.estado = estado;
+  return solicitud;
+}
+
 module.exports = {
   listarSolicitudes,
-  crearSolicitud
+  crearSolicitud,
+  actualizarEstadoSolicitud
 };

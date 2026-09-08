@@ -5,6 +5,7 @@
 // - filtrar por estado
 
 const { clientes } = require('../data/store');
+const { validarCamposRequeridos } = require('../utils/validacion');
 
 function listarClientes() {
   return clientes;
@@ -15,6 +16,13 @@ function obtenerClientePorId(id) {
 }
 
 function crearCliente(cliente) {
+  validarCamposRequeridos(cliente, ['nombre', 'documento', 'telefono', 'email']);
+
+  const documentoExiste = clientes.some((item) => item.documento === cliente.documento);
+  if (documentoExiste) {
+    throw new Error('Ya existe un cliente con ese documento');
+  }
+
   const nuevoCliente = {
     id: clientes.length ? clientes[clientes.length - 1].id + 1 : 1,
     nombre: cliente.nombre,

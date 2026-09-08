@@ -26,8 +26,29 @@ function crearEquipo(equipo) {
   return nuevoEquipo;
 }
 
+function actualizarEstadoEquipo(id, estado) {
+  const equipo = obtenerEquipoPorId(id);
+  const estadosPermitidos = ['disponible', 'asignado', 'dañado', 'en_reparacion', 'retirado'];
+
+  if (!equipo) {
+    throw new Error('Equipo no encontrado');
+  }
+
+  if (!estadosPermitidos.includes(estado)) {
+    throw new Error('El estado del equipo no es válido');
+  }
+
+  equipo.estado = estado;
+  if (estado === 'disponible' || estado === 'retirado') {
+    equipo.clienteId = null;
+  }
+
+  return equipo;
+}
+
 module.exports = {
   listarEquipos,
   obtenerEquipoPorId,
-  crearEquipo
+  crearEquipo,
+  actualizarEstadoEquipo
 };

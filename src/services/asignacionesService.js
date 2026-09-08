@@ -13,15 +13,19 @@ function obtenerAsignacionPorId(id) {
 
 function crearAsignacion(asignacion) {
   const servicioExiste = servicios.some((servicio) => servicio.id === Number(asignacion.servicioId));
-  const equipoExiste = equipos.some((equipo) => equipo.id === Number(asignacion.equipoId));
+  const equipo = equipos.find((item) => item.id === Number(asignacion.equipoId));
   const clienteExiste = clientes.some((cliente) => cliente.id === Number(asignacion.clienteId));
 
   if (!servicioExiste) {
     throw new Error('El servicio indicado no existe');
   }
 
-  if (!equipoExiste) {
+  if (!equipo) {
     throw new Error('El equipo indicado no existe');
+  }
+
+  if (equipo.estado !== 'disponible') {
+    throw new Error('El equipo no está disponible para asignación');
   }
 
   if (!clienteExiste) {
@@ -38,11 +42,31 @@ function crearAsignacion(asignacion) {
   };
 
   asignaciones.push(nuevaAsignacion);
+  equipo.estado = 'asignado';
+  equipo.clienteId = nuevaAsignacion.clienteId;
   return nuevaAsignacion;
+}
+
+function desasignarEquipo(id) {
+  const asignacion = obtenerAsignacionPorId(id);
+
+  if (!asignacion) {
+    throw new Error('Asignación no encontrada');
+  }
+
+  const equipo = equipos.find((item) => item.id === asignacion.equipoId);
+  if (equipo) {
+    equipo.estado = 'disponible';
+    equipo.clienteId = null;
+  }
+
+  asignacion.estado = 'devuelto';
+  return asignacion;
 }
 
 module.exports = {
   listarAsignaciones,
   obtenerAsignacionPorId,
-  crearAsignacion
+  crearAsignacion,
+  desasignarEquipo
 };
