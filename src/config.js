@@ -1,8 +1,6 @@
-const port = Number(process.env.PORT || 3000);
-const jsonBodyLimit = process.env.JSON_BODY_LIMIT || '100kb';
+const env = process.env;
 
 module.exports = {
-  port,
-  jsonBodyLimit,
-  nodeEnv: process.env.NODE_ENV || 'development'
+  port: Number(env.PORT) || 3000,
+  jsonLimit: env.JSON_LIMIT || '1mb'
 };

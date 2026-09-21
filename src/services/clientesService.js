@@ -5,7 +5,7 @@
 // - filtrar por estado
 
 const { clientes } = require('../data/store');
-const { validarCamposRequeridos } = require('../utils/validacion');
+const { sanitizeText, sanitizeDocument, sanitizePhone, sanitizeEmail, normalizeState } = require('../utils/validacion');
 
 function listarClientes() {
   return clientes;
@@ -15,22 +15,36 @@ function obtenerClientePorId(id) {
   return clientes.find((cliente) => cliente.id === Number(id));
 }
 
-function crearCliente(cliente) {
-  validarCamposRequeridos(cliente, ['nombre', 'documento', 'telefono', 'email']);
+function obtenerClientePorDocumento(documento) {
+  if (documento === undefined || documento === null || documento === '') {
+    return undefined;
+  }
 
-  const documentoExiste = clientes.some((item) => item.documento === cliente.documento);
-  if (documentoExiste) {
-    throw new Error('Ya existe un cliente con ese documento');
+  const documentoNormalizado = sanitizeDocument(documento);
+  return clientes.find((cliente) => cliente.documento === documentoNormalizado);
+}
+
+function crearCliente(cliente = {}) {
+  const nombre = sanitizeText(cliente.nombre, { fieldName: 'nombre', maxLength: 80 });
+  const documento = sanitizeDocument(cliente.documento);
+  const telefono = sanitizePhone(cliente.telefono);
+  const email = sanitizeEmail(cliente.email);
+  const direccion = sanitizeText(cliente.direccion || '', { fieldName: 'direccion', maxLength: 150, allowEmpty: true });
+  const estado = normalizeState(cliente.estado, ['activo', 'pendiente', 'inactivo'], 'activo');
+
+  const clienteDuplicado = clientes.find((item) => item.documento === documento);
+  if (clienteDuplicado) {
+    throw new Error('El documento ya está registrado para otro cliente');
   }
 
   const nuevoCliente = {
     id: clientes.length ? clientes[clientes.length - 1].id + 1 : 1,
-    nombre: cliente.nombre,
-    documento: cliente.documento,
-    telefono: cliente.telefono,
-    email: cliente.email,
-    direccion: cliente.direccion || '',
-    estado: cliente.estado || 'activo'
+    nombre,
+    documento,
+    telefono,
+    email,
+    direccion,
+    estado
   };
 
   clientes.push(nuevoCliente);
@@ -40,5 +54,6 @@ function crearCliente(cliente) {
 module.exports = {
   listarClientes,
   obtenerClientePorId,
+  obtenerClientePorDocumento,
   crearCliente
 };

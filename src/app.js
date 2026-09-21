@@ -1,30 +1,48 @@
 // Punto de entrada de la aplicación.
 // Esta API sirve como base educativa para el proyecto ISP y cada endpoint representa un servicio funcional.
 
+const path = require('path');
 const express = require('express');
 const morgan = require('morgan');
-const path = require('node:path');
-const securityHeaders = require('./middleware/security');
-const { port, jsonBodyLimit } = require('./config');
 
+const config = require('./config');
 const { listarClientes, obtenerClientePorId, crearCliente } = require('./services/clientesService');
-const { listarContratos, obtenerContratoPorId, crearContrato, actualizarEstadoContrato } = require('./services/contratosService');
+const { listarContratos, obtenerContratoPorId, crearContrato } = require('./services/contratosService');
 const { listarPlanes, obtenerPlanPorId, crearPlan } = require('./services/planesService');
-const { listarEquipos, obtenerEquipoPorId, crearEquipo, actualizarEstadoEquipo } = require('./services/equiposService');
-const { listarSolicitudes, crearSolicitud, actualizarEstadoSolicitud } = require('./services/solicitudesService');
-const { listarServicios, obtenerServicioPorId, crearServicio, actualizarEstadoServicio } = require('./services/serviciosService');
-const { listarAsignaciones, obtenerAsignacionPorId, crearAsignacion, desasignarEquipo } = require('./services/asignacionesService');
+const { listarEquipos, obtenerEquipoPorId, crearEquipo } = require('./services/equiposService');
+const { listarSolicitudes, crearSolicitud } = require('./services/solicitudesService');
+const { listarServicios, obtenerServicioPorId, crearServicio } = require('./services/serviciosService');
+const { listarAsignaciones, obtenerAsignacionPorId, crearAsignacion } = require('./services/asignacionesService');
 const { listarSoporte, obtenerSoportePorId, crearSoporte } = require('./services/soporteService');
 const { listarUsuarios, obtenerUsuarioPorId, crearUsuario } = require('./services/usuariosService');
 const { listarHistorial, obtenerHistorialPorServicio, registrarEvento } = require('./services/historialService');
 const { obtenerReporteOperativo } = require('./services/reportesService');
 
 const app = express();
+const port = config.port;
 
-app.use(express.json({ limit: jsonBodyLimit }));
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
+app.use(express.json({ limit: config.jsonLimit }));
 app.use(morgan('dev'));
-app.use(securityHeaders);
 app.use(express.static(path.join(__dirname, '../public')));
+
+app.use((error, req, res, next) => {
+  if (error instanceof SyntaxError && error.status === 400 && 'body' in error) {
+    return res.status(400).json({ message: 'JSON inválido o malformado' });
+  }
+
+  return next(error);
+});
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, '../public/index.html'));
+});
 
 app.get('/health', (req, res) => {
   res.json({
@@ -79,14 +97,6 @@ app.post('/api/contratos', (req, res) => {
     res.status(201).json(nuevoContrato);
   } catch (error) {
     res.status(400).json({ message: error.message });
-  }
-});
-
-app.patch('/api/contratos/:id/estado', (req, res) => {
-  try {
-    res.json(actualizarEstadoContrato(req.params.id, req.body.estado));
-  } catch (error) {
-    res.status(error.message.endsWith('no encontrado') ? 404 : 400).json({ message: error.message });
   }
 });
 
@@ -151,14 +161,6 @@ app.post('/api/equipos', (req, res) => {
   }
 });
 
-app.patch('/api/equipos/:id/estado', (req, res) => {
-  try {
-    res.json(actualizarEstadoEquipo(req.params.id, req.body.estado));
-  } catch (error) {
-    res.status(error.message.endsWith('no encontrado') ? 404 : 400).json({ message: error.message });
-  }
-});
-
 // Servicio de solicitudes / soporte.
 app.get('/api/solicitudes', (req, res) => {
   res.json(listarSolicitudes());
@@ -170,14 +172,6 @@ app.post('/api/solicitudes', (req, res) => {
     res.status(201).json(nuevaSolicitud);
   } catch (error) {
     res.status(400).json({ message: error.message });
-  }
-});
-
-app.patch('/api/solicitudes/:id/estado', (req, res) => {
-  try {
-    res.json(actualizarEstadoSolicitud(req.params.id, req.body.estado));
-  } catch (error) {
-    res.status(error.message.endsWith('no encontrada') ? 404 : 400).json({ message: error.message });
   }
 });
 
@@ -205,14 +199,6 @@ app.post('/api/servicios', (req, res) => {
   }
 });
 
-app.patch('/api/servicios/:id/estado', (req, res) => {
-  try {
-    res.json(actualizarEstadoServicio(req.params.id, req.body.estado));
-  } catch (error) {
-    res.status(error.message.endsWith('no encontrado') ? 404 : 400).json({ message: error.message });
-  }
-});
-
 // Servicio de asignación de equipos a servicios.
 app.get('/api/asignaciones', (req, res) => {
   res.json(listarAsignaciones());
@@ -234,14 +220,6 @@ app.post('/api/asignaciones', (req, res) => {
     res.status(201).json(nuevaAsignacion);
   } catch (error) {
     res.status(400).json({ message: error.message });
-  }
-});
-
-app.delete('/api/asignaciones/:id', (req, res) => {
-  try {
-    res.json(desasignarEquipo(req.params.id));
-  } catch (error) {
-    res.status(404).json({ message: error.message });
   }
 });
 
@@ -349,6 +327,15 @@ app.get('/api/equipos/estado', (req, res) => {
   );
 
   res.json(porEstado);
+});
+
+app.use((req, res) => {
+  res.status(404).json({ message: 'Ruta no encontrada' });
+});
+
+app.use((error, req, res, next) => {
+  console.error('Error interno del servidor:', error.message);
+  res.status(500).json({ message: 'Error interno del servidor' });
 });
 
 if (require.main === module) {

@@ -2,43 +2,33 @@
 // Aquí se gestionan instalaciones, mantenimientos y fallas reportadas por el cliente.
 
 const { solicitudes } = require('../data/store');
+const { requirePositiveInteger, normalizeState, sanitizeText } = require('../utils/validacion');
 
 function listarSolicitudes() {
   return solicitudes;
 }
 
-function crearSolicitud(solicitud) {
+function crearSolicitud(solicitud = {}) {
+  const clienteId = requirePositiveInteger(solicitud.clienteId, 'clienteId');
+  const tipo = sanitizeText(solicitud.tipo, { fieldName: 'tipo', maxLength: 40 });
+  const prioridad = normalizeState(solicitud.prioridad || 'media', ['alta', 'media', 'baja'], 'media');
+  const estado = normalizeState(solicitud.estado || 'abierta', ['abierta', 'en_proceso', 'cerrada', 'pendiente'], 'abierta');
+  const descripcion = sanitizeText(solicitud.descripcion || '', { fieldName: 'descripcion', maxLength: 250, allowEmpty: true });
+
   const nuevaSolicitud = {
     id: solicitudes.length ? solicitudes[solicitudes.length - 1].id + 1 : 1,
-    clienteId: Number(solicitud.clienteId),
-    tipo: solicitud.tipo,
-    prioridad: solicitud.prioridad || 'media',
-    estado: solicitud.estado || 'abierta',
-    descripcion: solicitud.descripcion || ''
+    clienteId,
+    tipo,
+    prioridad,
+    estado,
+    descripcion
   };
 
   solicitudes.push(nuevaSolicitud);
   return nuevaSolicitud;
 }
 
-function actualizarEstadoSolicitud(id, estado) {
-  const solicitud = solicitudes.find((item) => item.id === Number(id));
-  const estadosPermitidos = ['abierta', 'en_proceso', 'resuelta', 'cerrada'];
-
-  if (!solicitud) {
-    throw new Error('Solicitud no encontrada');
-  }
-
-  if (!estadosPermitidos.includes(estado)) {
-    throw new Error('El estado de la solicitud no es válido');
-  }
-
-  solicitud.estado = estado;
-  return solicitud;
-}
-
 module.exports = {
   listarSolicitudes,
-  crearSolicitud,
-  actualizarEstadoSolicitud
+  crearSolicitud
 };

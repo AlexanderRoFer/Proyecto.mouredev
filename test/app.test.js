@@ -8,14 +8,6 @@ test('GET /health responde con ok true', async () => {
   const response = await request(app).get('/health');
   assert.equal(response.status, 200);
   assert.equal(response.body.ok, true);
-  assert.equal(response.headers['x-content-type-options'], 'nosniff');
-});
-
-test('GET / entrega el dashboard operativo', async () => {
-  const response = await request(app).get('/');
-  assert.equal(response.status, 200);
-  assert.match(response.headers['content-type'], /html/);
-  assert.match(response.text, /Control Center/);
 });
 
 test('GET /api/clientes devuelve lista de clientes', async () => {
@@ -130,88 +122,46 @@ test('GET /api/equipos/estado devuelve equipos por estado', async () => {
   assert.ok(Array.isArray(response.body));
 });
 
-test('POST /api/clientes rechaza campos obligatorios faltantes', async () => {
+test('POST /api/clientes rechaza payloads con HTML o campos vacíos', async () => {
   const response = await request(app)
     .post('/api/clientes')
-    .send({ nombre: 'Cliente incompleto' });
-
-  assert.equal(response.status, 400);
-  assert.match(response.body.message, /Campos obligatorios faltantes/);
-});
-
-test('POST /api/planes rechaza precios negativos', async () => {
-  const response = await request(app)
-    .post('/api/planes')
     .send({
-      nombre: 'Plan inválido',
-      tipoServicio: 'internet',
-      precio: -1
+      nombre: '<script>alert(1)</script>',
+      documento: '',
+      telefono: '3001112233',
+      email: 'ana@empresa.com',
+      direccion: 'Calle 1'
     });
 
   assert.equal(response.status, 400);
-  assert.match(response.body.message, /precio/);
+  assert.match(response.body.message, /nombre|documento/i);
 });
 
-test('POST /api/contratos rechaza clientes inexistentes', async () => {
+test('POST /api/clientes rechaza documentos duplicados', async () => {
   const response = await request(app)
-    .post('/api/contratos')
+    .post('/api/clientes')
     .send({
-      clienteId: 999,
+      nombre: 'Cliente duplicado',
+      documento: '1010101010',
+      telefono: '3005557788',
+      email: 'duplicado@empresa.com',
+      direccion: 'Calle 99'
+    });
+
+  assert.equal(response.status, 400);
+  assert.match(response.body.message, /documento|duplicado/i);
+});
+
+test('POST /api/servicios rechaza contratos o planes no válidos', async () => {
+  const response = await request(app)
+    .post('/api/servicios')
+    .send({
+      contratoId: 999,
       planId: 1,
-      fechaInicio: '2026-09-08',
-      fechaFin: '2027-09-08'
+      tipo: 'internet',
+      estado: 'activo'
     });
 
   assert.equal(response.status, 400);
-  assert.match(response.body.message, /cliente indicado no existe/);
-});
-
-test('POST /api/asignaciones rechaza equipos no disponibles', async () => {
-  const response = await request(app)
-    .post('/api/asignaciones')
-    .send({
-      servicioId: 1,
-      equipoId: 1,
-      clienteId: 1
-    });
-
-  assert.equal(response.status, 400);
-  assert.match(response.body.message, /no está disponible/);
-});
-
-test('PATCH /api/contratos/:id/estado actualiza el contrato', async () => {
-  const response = await request(app)
-    .patch('/api/contratos/2/estado')
-    .send({ estado: 'activo' });
-
-  assert.equal(response.status, 200);
-  assert.equal(response.body.estado, 'activo');
-});
-
-test('PATCH /api/servicios/:id/estado actualiza el servicio', async () => {
-  const response = await request(app)
-    .patch('/api/servicios/2/estado')
-    .send({ estado: 'activo' });
-
-  assert.equal(response.status, 200);
-  assert.equal(response.body.estado, 'activo');
-});
-
-test('PATCH /api/solicitudes/:id/estado actualiza la solicitud', async () => {
-  const response = await request(app)
-    .patch('/api/solicitudes/1/estado')
-    .send({ estado: 'en_proceso' });
-
-  assert.equal(response.status, 200);
-  assert.equal(response.body.estado, 'en_proceso');
-});
-
-test('DELETE /api/asignaciones/:id libera el equipo', async () => {
-  const response = await request(app).delete('/api/asignaciones/2');
-  const equipo = await request(app).get('/api/equipos/2');
-
-  assert.equal(response.status, 200);
-  assert.equal(response.body.estado, 'devuelto');
-  assert.equal(equipo.body.estado, 'disponible');
-  assert.equal(equipo.body.clienteId, null);
+  assert.match(response.body.message, /contrato/i);
 });

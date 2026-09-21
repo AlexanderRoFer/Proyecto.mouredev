@@ -1,43 +1,257 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ISP Control Center</title>
-  <link rel="stylesheet" href="/styles.css">
-</head>
-<body>
-  <main class="shell">
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">OPERACION ISP</p>
-        <h1>Control Center</h1>
-      </div>
-      <span id="health" class="status">Conectando...</span>
-    </header>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Control operativo ISP con gestión local de clientes, contratos, inventario y solicitudes." />
+    <title>Systems & Technology</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">D.V</div>
+          <div>
+            <h1>M-Aleja TECH</h1>
+            <p>Gestion y Soluciones T.I</p>
+          </div>
+        </div>
 
-    <section class="hero">
-      <div>
-        <p class="eyebrow">RESUMEN EN TIEMPO REAL</p>
-        <h2>La operacion, en una sola vista.</h2>
-        <p class="muted">Clientes, contratos, inventario y solicitudes listos para seguimiento.</p>
-      </div>
-      <a class="action" href="/api/reportes/operativos" target="_blank">Ver API</a>
-    </section>
+        <nav class="nav">
+          <button class="nav-link active" data-section="dashboard">Dashboard</button>
+          <button class="nav-link" data-section="clientes">Clientes</button>
+          <button class="nav-link" data-section="contratos">Contratos</button>
+          <button class="nav-link" data-section="inventario">Inventario</button>
+          <button class="nav-link" data-section="solicitudes">Solicitudes</button>
+          <button class="nav-link" data-section="reportes">Reportes</button>
+        </nav>
 
-    <section id="metrics" class="metrics" aria-label="Metricas operativas"></section>
+        <div class="sidebar-card">
+          <span class="label">Estado del sistema</span>
+          <strong>Operativo</strong>
+          <small>Sin incidencias críticas</small>
+        </div>
+      </aside>
 
-    <section class="grid">
-      <article class="panel">
-        <div class="panel-head"><h3>Solicitudes abiertas</h3><span class="badge">Soporte</span></div>
-        <div id="requests" class="rows"></div>
-      </article>
-      <article class="panel">
-        <div class="panel-head"><h3>Inventario</h3><span class="badge badge-warm">Equipos</span></div>
-        <div id="inventory" class="inventory"></div>
-      </article>
-    </section>
-  </main>
-  <script src="/app.js"></script>
-</body>
+      <main class="main-panel">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Visión general</p>
+            <h2>Panel operativo ISP</h2>
+          </div>
+          <button id="refreshDataBtn" class="primary-btn">Actualizar datos</button>
+        </header>
+
+        <section id="dashboard" class="module-section active">
+          <div class="stats-grid" id="statsGrid">
+            <article class="metric-card accent-blue">
+              <div class="metric-top"><span>Clientes activos</span><span class="tag">Live</span></div>
+              <strong id="clientesActivos">0</strong>
+              <small>Base operativa</small>
+            </article>
+            <article class="metric-card accent-green">
+              <div class="metric-top"><span>Contratos activos</span><span class="tag success">OK</span></div>
+              <strong id="contratosActivos">0</strong>
+              <small>Servicios vigentes</small>
+            </article>
+            <article class="metric-card accent-purple">
+              <div class="metric-top"><span>Equipos disponibles</span><span class="tag warn">Stock</span></div>
+              <strong id="equiposDisponibles">0</strong>
+              <small>Inventario listo</small>
+            </article>
+            <article class="metric-card accent-orange">
+              <div class="metric-top"><span>Solicitudes abiertas</span><span class="tag alert">Atención</span></div>
+              <strong id="solicitudesAbiertas">0</strong>
+              <small>Requieren seguimiento</small>
+            </article>
+          </div>
+
+          <div class="content-grid">
+            <article class="panel">
+              <div class="panel-header"><h3>Resumen operativo</h3><span class="chip neutral">Hoy</span></div>
+              <div class="overview-list">
+                <div class="overview-row"><span>Total clientes</span><strong id="totalClientes">0</strong></div>
+                <div class="overview-row"><span>Total contratos</span><strong id="totalContratos">0</strong></div>
+                <div class="overview-row"><span>Total equipos</span><strong id="totalEquipos">0</strong></div>
+                <div class="overview-row"><span>Total solicitudes</span><strong id="totalSolicitudes">0</strong></div>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header"><h3>Inventario</h3><span class="chip success" id="stockStatus">Normal</span></div>
+              <div class="inventory-list" id="inventoryList"></div>
+            </article>
+          </div>
+
+          <section class="panel bottom-panel">
+            <div class="panel-header"><h3>Actividades recientes</h3><span class="chip neutral">Últimos eventos</span></div>
+            <div class="timeline" id="activityList"></div>
+          </section>
+        </section>
+
+        <section id="clientes" class="module-section">
+          <div class="module-header">
+            <h3>Gestión de clientes</h3>
+          </div>
+          <form id="clienteForm" class="module-form">
+            <div class="field-grid">
+              <label><span>Nombre</span><input name="nombre" required placeholder="Nombre completo" /></label>
+              <label><span>Documento</span><input name="documento" required placeholder="1234567890" /></label>
+              <label><span>Teléfono</span><input name="telefono" required placeholder="3001234567" /></label>
+              <label><span>Email</span><input type="email" name="email" required placeholder="cliente@empresa.com" /></label>
+              <label class="full-width"><span>Dirección</span><input name="direccion" placeholder="Calle o carrera" /></label>
+              <label><span>Estado</span>
+                <select name="estado">
+                  <option value="activo">Activo</option>
+                  <option value="pendiente">Pendiente</option>
+                  <option value="inactivo">Inactivo</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="primary-btn">Crear cliente</button>
+            </div>
+          </form>
+          <div id="clientesList" class="module-list"></div>
+        </section>
+
+        <section id="contratos" class="module-section">
+          <div class="module-header">
+            <h3>Gestión de contratos</h3>
+          </div>
+          <form id="contratoForm" class="module-form">
+            <div class="field-grid">
+              <label><span>Cliente</span>
+                <div class="input-shell">
+                  <input id="contratoClienteNombre" type="text" placeholder="Buscar cliente por nombre" autocomplete="off" />
+                  <div id="contratoClienteSuggestions" class="suggestion-list" aria-live="polite"></div>
+                </div>
+              </label>
+              <label><span>Documento cliente</span><input id="contratoClienteDocumento" name="clienteDocumento" type="text" readonly required /></label>
+              <input id="contratoClienteId" name="clienteId" type="hidden" />
+              <label><span>Plan</span>
+                <select id="planSelect" name="planId" required>
+                  <option value="">Seleccione un plan</option>
+                </select>
+              </label>
+              <label><span>Fecha inicio</span><input name="fechaInicio" type="date" required /></label>
+              <label><span>Fecha fin</span><input name="fechaFin" type="date" required /></label>
+              <label><span>Estado</span>
+                <select name="estado">
+                  <option value="activo">Activo</option>
+                  <option value="pendiente">Pendiente</option>
+                  <option value="cancelado">Cancelado</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="primary-btn">Crear contrato</button>
+            </div>
+          </form>
+          <div id="contratosList" class="module-list"></div>
+        </section>
+
+        <section id="inventario" class="module-section">
+          <div class="module-header">
+            <h3>Gestión de inventario</h3>
+          </div>
+          <form id="equipoForm" class="module-form">
+            <div class="field-grid">
+              <label><span>Tipo</span><input name="tipo" required placeholder="router, ont, decoder" /></label>
+              <label><span>Marca</span><input name="marca" required placeholder="TP-Link" /></label>
+              <label><span>Modelo</span><input name="modelo" required placeholder="Archer C6" /></label>
+              <label><span>Serial</span><input name="serial" required placeholder="R-001" /></label>
+              <label><span>Estado</span>
+                <select name="estado">
+                  <option value="disponible">Disponible</option>
+                  <option value="asignado">Asignado</option>
+                  <option value="en_reparacion">En reparación</option>
+                </select>
+              </label>
+              <label><span>Cliente</span>
+                <div class="input-shell">
+                  <input id="equipoClienteNombre" type="text" placeholder="Buscar cliente por nombre" autocomplete="off" />
+                  <div id="equipoClienteSuggestions" class="suggestion-list" aria-live="polite"></div>
+                </div>
+              </label>
+              <label><span>ID cliente</span><input id="equipoClienteId" name="clienteId" type="number" min="0" placeholder="opcional" /></label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="primary-btn">Crear equipo</button>
+            </div>
+          </form>
+          <div id="inventarioList" class="module-list"></div>
+        </section>
+
+        <section id="solicitudes" class="module-section">
+          <div class="module-header">
+            <h3>Solicitudes y soporte</h3>
+          </div>
+          <form id="solicitudForm" class="module-form">
+            <div class="field-grid">
+              <label><span>Cliente</span>
+                <div class="input-shell">
+                  <input id="solicitudClienteNombre" type="text" placeholder="Buscar cliente por nombre" autocomplete="off" />
+                  <div id="solicitudClienteSuggestions" class="suggestion-list" aria-live="polite"></div>
+                </div>
+              </label>
+              <label><span>ID cliente</span><input id="solicitudClienteId" name="clienteId" type="number" min="1" required /></label>
+              <label><span>Tipo</span><input name="tipo" required placeholder="instalacion, mantenimiento, falla" /></label>
+              <label><span>Prioridad</span>
+                <select name="prioridad">
+                  <option value="alta">Alta</option>
+                  <option value="media" selected>Media</option>
+                  <option value="baja">Baja</option>
+                </select>
+              </label>
+              <label><span>Estado</span>
+                <select name="estado">
+                  <option value="abierta">Abierta</option>
+                  <option value="en_proceso">En proceso</option>
+                  <option value="cerrada">Cerrada</option>
+                </select>
+              </label>
+              <label class="full-width"><span>Descripción</span><textarea name="descripcion" rows="3" placeholder="Detalle de la solicitud"></textarea></label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="primary-btn">Crear solicitud</button>
+            </div>
+          </form>
+          <div id="solicitudesList" class="module-list"></div>
+        </section>
+
+        <section id="reportes" class="module-section">
+          <div class="module-header">
+            <h3>Reportes operativos</h3>
+          </div>
+
+          <div class="report-grid">
+            <div class="report-card"><span>Clientes activos</span><strong id="reportClientesActivos">0</strong></div>
+            <div class="report-card"><span>Contratos activos</span><strong id="reportContratosActivos">0</strong></div>
+            <div class="report-card"><span>Equipos disponibles</span><strong id="reportEquiposDisponibles">0</strong></div>
+            <div class="report-card"><span>Solicitudes abiertas</span><strong id="reportSolicitudesAbiertas">0</strong></div>
+          </div>
+
+          <div class="report-panels">
+            <article class="panel">
+              <div class="panel-header"><h3>Inventario por estado</h3></div>
+              <div id="inventarioPorEstado" class="mini-list"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-header"><h3>Stock general</h3></div>
+              <div id="stockGeneral" class="mini-list"></div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" aria-live="polite"></div>
+
+    <script src="/app.js"></script>
+  </body>
 </html>

@@ -1,8 +1,9 @@
 // Servicio de contratos.
 // Aquí se centraliza la lógica relacionada con la contratación de servicios.
 
-const { contratos, planes, clientes } = require('../data/store');
-const { validarCamposRequeridos } = require('../utils/validacion');
+const { contratos, planes } = require('../data/store');
+const { requirePositiveInteger, ensureDate, normalizeState, sanitizeText } = require('../utils/validacion');
+const { obtenerClientePorDocumento } = require('./clientesService');
 
 function listarContratos() {
   return contratos;
@@ -12,52 +13,50 @@ function obtenerContratoPorId(id) {
   return contratos.find((contrato) => contrato.id === Number(id));
 }
 
-function crearContrato(contrato) {
-  validarCamposRequeridos(contrato, ['clienteId', 'planId', 'fechaInicio', 'fechaFin']);
-
-  const cliente = clientes.find((item) => item.id === Number(contrato.clienteId));
+function crearContrato(contrato = {}) {
   const plan = planes.find((item) => item.id === Number(contrato.planId));
-
-  if (!cliente) {
-    throw new Error('El cliente indicado no existe');
-  }
 
   if (!plan) {
     throw new Error('El plan indicado no existe');
   }
 
+  const planId = requirePositiveInteger(contrato.planId, 'planId');
+  const fechaInicio = ensureDate(contrato.fechaInicio, 'fechaInicio');
+  const fechaFin = ensureDate(contrato.fechaFin, 'fechaFin');
+  const estado = normalizeState(contrato.estado, ['activo', 'pendiente', 'cancelado'], 'pendiente');
+
+  let clienteId = contrato.clienteId;
+  const documentoCliente = contrato.clienteDocumento || contrato.documentoCliente;
+
+  if (documentoCliente) {
+    const cliente = obtenerClientePorDocumento(documentoCliente);
+    if (!cliente) {
+      throw new Error('El cliente indicado no existe');
+    }
+    clienteId = cliente.id;
+  }
+
+  const clienteValidado = requirePositiveInteger(clienteId, 'clienteId');
+
+  if (new Date(`${fechaFin}T00:00:00`) < new Date(`${fechaInicio}T00:00:00`)) {
+    throw new Error('La fecha de fin no puede ser menor a la fecha de inicio');
+  }
+
   const nuevoContrato = {
     id: contratos.length ? contratos[contratos.length - 1].id + 1 : 1,
-    clienteId: Number(contrato.clienteId),
-    planId: Number(contrato.planId),
-    fechaInicio: contrato.fechaInicio,
-    fechaFin: contrato.fechaFin,
-    estado: contrato.estado || 'pendiente'
+    clienteId: clienteValidado,
+    planId,
+    fechaInicio,
+    fechaFin,
+    estado
   };
 
   contratos.push(nuevoContrato);
   return nuevoContrato;
 }
 
-function actualizarEstadoContrato(id, estado) {
-  const contrato = obtenerContratoPorId(id);
-  const estadosPermitidos = ['pendiente', 'activo', 'suspendido', 'cancelado'];
-
-  if (!contrato) {
-    throw new Error('Contrato no encontrado');
-  }
-
-  if (!estadosPermitidos.includes(estado)) {
-    throw new Error('El estado del contrato no es válido');
-  }
-
-  contrato.estado = estado;
-  return contrato;
-}
-
 module.exports = {
   listarContratos,
   obtenerContratoPorId,
-  crearContrato,
-  actualizarEstadoContrato
+  crearContrato
 };
