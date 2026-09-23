@@ -1,7 +1,7 @@
 // Servicio de servicios asociados a clientes y contratos.
 // Este módulo conecta el plan, el contrato y el estado de cada servicio activo o pendiente.
 
-const { servicios, contratos, planes } = require('../data/store');
+const { servicios, contratos, planes, clientes } = require('../data/store');
 const { requirePositiveInteger, ensureDate, normalizeState, sanitizeText } = require('../utils/validacion');
 
 function listarServicios() {
@@ -43,8 +43,38 @@ function crearServicio(servicio = {}) {
   return nuevoServicio;
 }
 
+function activarServicio(id) {
+  const servicio = obtenerServicioPorId(id);
+
+  if (!servicio) {
+    throw new Error('Servicio no encontrado');
+  }
+
+  const contrato = contratos.find((item) => item.id === servicio.contratoId);
+  const plan = planes.find((item) => item.id === servicio.planId);
+
+  if (!contrato) {
+    throw new Error('El servicio no tiene un contrato asociado válido');
+  }
+
+  if (!plan) {
+    throw new Error('El servicio no tiene un plan asociado válido');
+  }
+
+  const cliente = clientes.find((item) => item.id === contrato.clienteId);
+
+  servicio.estado = 'activo';
+  servicio.clienteId = contrato.clienteId;
+  servicio.clienteNombre = cliente ? cliente.nombre : null;
+  servicio.planNombre = plan.nombre;
+  servicio.fechaActivacion = new Date().toISOString().slice(0, 10);
+
+  return servicio;
+}
+
 module.exports = {
   listarServicios,
   obtenerServicioPorId,
-  crearServicio
+  crearServicio,
+  activarServicio
 };

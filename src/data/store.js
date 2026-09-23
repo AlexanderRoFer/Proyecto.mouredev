@@ -75,9 +75,10 @@ const solicitudes = [
 const usuarios = [
   {
     id: 1,
-    nombre: 'María López',
+    nombre: 'Administrador',
     rol: 'admin',
-    email: 'maria@empresa.com',
+    email: 'user',
+    password: 'Admin123',
     estado: 'activo'
   },
   {
@@ -85,6 +86,7 @@ const usuarios = [
     nombre: 'Carlos Ruiz',
     rol: 'tecnico',
     email: 'carlos@empresa.com',
+    password: 'Tecnico123',
     estado: 'activo'
   }
 ];

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Inicio de sesión del panel operativo ISP" />
+    <title>ISP Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="auth-body">
+    <div class="auth-shell">
+      <div class="auth-card">
+        <div class="auth-brand">
+          <div class="auth-mark">D.V</div>
+          <div>
+            <p class="auth-kicker">Panel operativo</p>
+            <h1>M-Aleja TECH</h1>
+          </div>
+        </div>
+
+        <form id="loginForm" class="auth-form" autocomplete="off">
+          <div class="auth-field">
+            <label for="userInput">Usuario</label>
+            <input id="userInput" name="user" type="text" placeholder="Ingrese su usuario" required />
+          </div>
+
+          <div class="auth-field">
+            <label for="passwordInput">Contraseña</label>
+            <input id="passwordInput" name="password" type="password" placeholder="••••••••" required />
+          </div>
+
+          <button class="auth-btn" type="submit">Iniciar sesión</button>
+          <a class="auth-link" href="#">¿Olvidaste contraseña?</a>
+        </form>
+
+        <div class="auth-footer">
+          <div class="auth-version">Versión 1.0.0</div>
+          <div class="auth-policy">
+            <strong>Políticas de seguridad</strong>
+            <small>Acceso restringido por credenciales locales, validación de permisos y control del panel operativo.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const AUTH_STORAGE_KEY = 'ispAuthUser';
+      const ROLE_STORAGE_KEY = 'ispRole';
+
+      function safeRedirect() {
+        const savedUser = localStorage.getItem(AUTH_STORAGE_KEY);
+        if (savedUser) {
+          window.location.assign('/');
+        }
+      }
+
+      safeRedirect();
+
+      document.getElementById('loginForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const form = event.currentTarget;
+        const button = form.querySelector('button[type="submit"]');
+        const payload = {
+          user: String(new FormData(form).get('user') || '').trim(),
+          password: String(new FormData(form).get('password') || '').trim()
+        };
+
+        if (!payload.user || !payload.password) {
+          alert('Debe ingresar usuario y contraseña para continuar.');
+          return;
+        }
+
+        button.disabled = true;
+        button.textContent = 'Ingresando...';
+
+        try {
+          const response = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await response.json().catch(() => ({}));
+
+          if (!response.ok) {
+            throw new Error(data.message || 'Credenciales inválidas');
+          }
+
+          localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(data.user));
+          localStorage.setItem(ROLE_STORAGE_KEY, data.user.rol || 'super_admin');
+          window.location.assign('/');
+        } catch (error) {
+          button.disabled = false;
+          button.textContent = 'Iniciar sesión';
+          alert(error.message || 'No se pudo iniciar sesión');
+        }
+      });
+    </script>
+  </body>
+</html>

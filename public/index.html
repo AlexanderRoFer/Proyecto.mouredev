@@ -23,10 +23,10 @@
 
         <nav class="nav">
           <button class="nav-link active" data-section="dashboard">Dashboard</button>
+          <button class="nav-link" data-section="solicitudes">Solicitudes</button>
           <button class="nav-link" data-section="clientes">Clientes</button>
           <button class="nav-link" data-section="contratos">Contratos</button>
           <button class="nav-link" data-section="inventario">Inventario</button>
-          <button class="nav-link" data-section="solicitudes">Solicitudes</button>
           <button class="nav-link" data-section="reportes">Reportes</button>
         </nav>
 
@@ -35,10 +35,17 @@
           <strong>Operativo</strong>
           <small>Sin incidencias críticas</small>
         </div>
+
+        <div class="user-session-card">
+          <span class="session-label">Usuario activo</span>
+          <strong id="loggedUserName">Administrador</strong>
+          <small id="loggedUserEmail">user</small>
+          <button id="logoutBtn" class="logout-btn" type="button">Cerrar sesión</button>
+        </div>
       </aside>
 
       <main class="main-panel">
-        <header class="topbar">
+        <header id="dashboardTopbar" class="topbar" data-visible="true">
           <div>
             <p class="eyebrow">Visión general</p>
             <h2>Panel operativo ISP</h2>
@@ -93,19 +100,105 @@
           </section>
         </section>
 
+        <section id="solicitudes" class="module-section">
+          <div class="module-header">
+            <h3>Solicitudes y soporte</h3>
+          </div>
+
+          <div class="submodule-tabs solicitud-tabs">
+            <button type="button" class="submodule-btn solicitud-submodule-btn" data-solicitud-panel="cliente">Crear cliente</button>
+            <button type="button" class="submodule-btn solicitud-submodule-btn active" data-solicitud-panel="solicitud">Crear solicitud</button>
+          </div>
+
+          <div id="cliente-panel" class="solicitud-submodule-panel active">
+            <form id="clienteForm" class="module-form">
+              <div class="module-header" style="margin-bottom: 16px;">
+                <h3>Crear cliente</h3>
+              </div>
+              <div class="field-grid">
+                <label><span>Nombre</span><input name="nombre" required placeholder="Nombre completo" /></label>
+                <label><span>Documento</span><input name="documento" required placeholder="1234567890" /></label>
+                <label><span>Teléfono</span><input name="telefono" required placeholder="3001234567" /></label>
+                <label><span>Email</span><input type="email" name="email" required placeholder="cliente@empresa.com" /></label>
+                <label class="full-width"><span>Dirección</span><input name="direccion" placeholder="Calle o carrera" /></label>
+                <label><span>Estado</span>
+                  <select name="estado">
+                    <option value="activo">Activo</option>
+                    <option value="pendiente">Pendiente</option>
+                    <option value="inactivo">Inactivo</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="primary-btn">Crear cliente</button>
+              </div>
+            </form>
+            <div id="clientesSolicitudesList" class="module-list" style="margin-top: 24px;"></div>
+          </div>
+
+          <div id="solicitud-panel" class="solicitud-submodule-panel">
+            <form id="solicitudForm" class="module-form">
+              <div class="module-header" style="margin-bottom: 16px;">
+                <h3>Crear solicitud</h3>
+              </div>
+              <div class="field-grid">
+                <label><span>Cliente</span>
+                  <div class="input-shell">
+                    <input id="solicitudClienteNombre" type="text" placeholder="Buscar cliente por nombre" autocomplete="off" />
+                    <div id="solicitudClienteSuggestions" class="suggestion-list" aria-live="polite"></div>
+                  </div>
+                </label>
+                <label><span>ID cliente</span><input id="solicitudClienteId" name="clienteId" type="number" min="1" required /></label>
+                <label><span>Tipo</span><input name="tipo" required placeholder="instalacion, mantenimiento, falla" /></label>
+                <label><span>Prioridad</span>
+                  <select name="prioridad">
+                    <option value="alta">Alta</option>
+                    <option value="media" selected>Media</option>
+                    <option value="baja">Baja</option>
+                  </select>
+                </label>
+                <label><span>Estado</span>
+                  <select name="estado">
+                    <option value="abierta">Abierta</option>
+                    <option value="en_proceso">En proceso</option>
+                    <option value="cerrada">Cerrada</option>
+                  </select>
+                </label>
+                <label class="full-width"><span>Descripción</span><textarea name="descripcion" rows="3" placeholder="Detalle de la solicitud"></textarea></label>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="primary-btn">Crear solicitud</button>
+              </div>
+            </form>
+            <div id="solicitudesList" class="module-list" style="margin-top: 24px;"></div>
+          </div>
+        </section>
+
         <section id="clientes" class="module-section">
           <div class="module-header">
             <h3>Gestión de clientes</h3>
           </div>
-          <form id="clienteForm" class="module-form">
+          <div id="clientesList" class="module-list"></div>
+
+          <form id="editarClienteForm" class="module-form" style="margin-top: 24px;">
+            <div class="module-header" style="margin-bottom: 16px;">
+              <h3>Editar cliente</h3>
+            </div>
+            <input id="clienteIdHidden" name="clienteId" type="hidden" />
             <div class="field-grid">
-              <label><span>Nombre</span><input name="nombre" required placeholder="Nombre completo" /></label>
-              <label><span>Documento</span><input name="documento" required placeholder="1234567890" /></label>
-              <label><span>Teléfono</span><input name="telefono" required placeholder="3001234567" /></label>
-              <label><span>Email</span><input type="email" name="email" required placeholder="cliente@empresa.com" /></label>
-              <label class="full-width"><span>Dirección</span><input name="direccion" placeholder="Calle o carrera" /></label>
+              <label class="full-width">
+                <span>Seleccionar cliente por documento</span>
+                <select id="clienteDocumentoSelect">
+                  <option value="">Seleccione un cliente</option>
+                </select>
+              </label>
+              <label><span>Nombre</span><input id="editarClienteNombre" name="nombre" required placeholder="Nombre completo" /></label>
+              <label><span>Documento</span><input id="editarClienteDocumento" name="documento" required placeholder="1234567890" /></label>
+              <label><span>Teléfono</span><input id="editarClienteTelefono" name="telefono" required placeholder="3001234567" /></label>
+              <label><span>Email</span><input id="editarClienteEmail" type="email" name="email" required placeholder="cliente@empresa.com" /></label>
+              <label class="full-width"><span>Dirección</span><input id="editarClienteDireccion" name="direccion" placeholder="Calle o carrera" /></label>
               <label><span>Estado</span>
-                <select name="estado">
+                <select id="editarClienteEstado" name="estado">
                   <option value="activo">Activo</option>
                   <option value="pendiente">Pendiente</option>
                   <option value="inactivo">Inactivo</option>
@@ -113,10 +206,9 @@
               </label>
             </div>
             <div class="form-actions">
-              <button type="submit" class="primary-btn">Crear cliente</button>
+              <button type="submit" class="primary-btn">Guardar cambios</button>
             </div>
           </form>
-          <div id="clientesList" class="module-list"></div>
         </section>
 
         <section id="contratos" class="module-section">
@@ -187,42 +279,7 @@
           <div id="inventarioList" class="module-list"></div>
         </section>
 
-        <section id="solicitudes" class="module-section">
-          <div class="module-header">
-            <h3>Solicitudes y soporte</h3>
-          </div>
-          <form id="solicitudForm" class="module-form">
-            <div class="field-grid">
-              <label><span>Cliente</span>
-                <div class="input-shell">
-                  <input id="solicitudClienteNombre" type="text" placeholder="Buscar cliente por nombre" autocomplete="off" />
-                  <div id="solicitudClienteSuggestions" class="suggestion-list" aria-live="polite"></div>
-                </div>
-              </label>
-              <label><span>ID cliente</span><input id="solicitudClienteId" name="clienteId" type="number" min="1" required /></label>
-              <label><span>Tipo</span><input name="tipo" required placeholder="instalacion, mantenimiento, falla" /></label>
-              <label><span>Prioridad</span>
-                <select name="prioridad">
-                  <option value="alta">Alta</option>
-                  <option value="media" selected>Media</option>
-                  <option value="baja">Baja</option>
-                </select>
-              </label>
-              <label><span>Estado</span>
-                <select name="estado">
-                  <option value="abierta">Abierta</option>
-                  <option value="en_proceso">En proceso</option>
-                  <option value="cerrada">Cerrada</option>
-                </select>
-              </label>
-              <label class="full-width"><span>Descripción</span><textarea name="descripcion" rows="3" placeholder="Detalle de la solicitud"></textarea></label>
-            </div>
-            <div class="form-actions">
-              <button type="submit" class="primary-btn">Crear solicitud</button>
-            </div>
-          </form>
-          <div id="solicitudesList" class="module-list"></div>
-        </section>
+        
 
         <section id="reportes" class="module-section">
           <div class="module-header">

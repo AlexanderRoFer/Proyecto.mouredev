@@ -6,12 +6,12 @@ const express = require('express');
 const morgan = require('morgan');
 
 const config = require('./config');
-const { listarClientes, obtenerClientePorId, crearCliente } = require('./services/clientesService');
-const { listarContratos, obtenerContratoPorId, crearContrato } = require('./services/contratosService');
-const { listarPlanes, obtenerPlanPorId, crearPlan } = require('./services/planesService');
+const { listarClientes, obtenerClientePorId, crearCliente, actualizarCliente } = require('./services/clientesService');
+const { listarContratos, obtenerContratoPorId, crearContrato, actualizarContrato } = require('./services/contratosService');
+const { listarPlanes, obtenerPlanPorId, crearPlan, actualizarPlan } = require('./services/planesService');
 const { listarEquipos, obtenerEquipoPorId, crearEquipo } = require('./services/equiposService');
 const { listarSolicitudes, crearSolicitud } = require('./services/solicitudesService');
-const { listarServicios, obtenerServicioPorId, crearServicio } = require('./services/serviciosService');
+const { listarServicios, obtenerServicioPorId, crearServicio, activarServicio } = require('./services/serviciosService');
 const { listarAsignaciones, obtenerAsignacionPorId, crearAsignacion } = require('./services/asignacionesService');
 const { listarSoporte, obtenerSoportePorId, crearSoporte } = require('./services/soporteService');
 const { listarUsuarios, obtenerUsuarioPorId, crearUsuario } = require('./services/usuariosService');
@@ -20,6 +20,59 @@ const { obtenerReporteOperativo } = require('./services/reportesService');
 
 const app = express();
 const port = config.port;
+
+const ROLE_DEFINITIONS = {
+  super_admin: {
+    label: 'Super Admin',
+    permisos: ['ver_todo', 'gestionar_clientes', 'gestionar_contratos', 'gestionar_planes', 'activar_servicios', 'ver_reportes']
+  },
+  tecnico: {
+    label: 'Técnico',
+    permisos: ['ver_dashboard', 'activar_servicios', 'ver_reportes']
+  }
+};
+
+function normalizeRole(role) {
+  const value = String(role || 'super_admin').trim().toLowerCase().replace(/\s+/g, '_');
+  if (value === 'superadmin' || value === 'admin') {
+    return 'super_admin';
+  }
+  if (value === 'tecnico' || value === 'technician') {
+    return 'tecnico';
+  }
+  return 'super_admin';
+}
+
+function getRequestRole(req) {
+  return normalizeRole(req.headers['x-user-role'] || req.query.role || 'super_admin');
+}
+
+const DEFAULT_ADMIN_USER = {
+  id: 1,
+  nombre: 'Administrador',
+  email: 'user',
+  rol: 'admin',
+  password: 'Admin123'
+};
+
+function hasPermission(req, requiredPermission) {
+  const role = getRequestRole(req);
+  if (role === 'super_admin') {
+    return true;
+  }
+
+  return Boolean(ROLE_DEFINITIONS[role]?.permisos?.includes(requiredPermission));
+}
+
+function requirePermission(req, res, permission, next) {
+  if (!hasPermission(req, permission)) {
+    return res.status(403).json({
+      message: 'No tienes permisos suficientes para esta acción. Solo el Super Admin puede acceder a este módulo.'
+    });
+  }
+
+  return next();
+}
 
 app.disable('x-powered-by');
 app.use((req, res, next) => {
@@ -40,6 +93,10 @@ app.use((error, req, res, next) => {
   return next(error);
 });
 
+app.get('/login', (req, res) => {
+  res.sendFile(path.join(__dirname, '../public/login.html'));
+});
+
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, '../public/index.html'));
 });
@@ -50,6 +107,36 @@ app.get('/health', (req, res) => {
     message: 'Proyecto ISP ejecutándose correctamente',
     version: '1.0.0'
   });
+});
+
+app.post('/api/login', (req, res) => {
+  const { user = '', password = '' } = req.body || {};
+  const normalizedUser = String(user || '').trim().toLowerCase();
+  const normalizedPassword = String(password || '').trim();
+
+  const foundUser = require('./data/store').usuarios.find((usuario) => {
+    const email = String(usuario.email || '').trim().toLowerCase();
+    const nombre = String(usuario.nombre || '').trim().toLowerCase();
+    return (email === normalizedUser || nombre === normalizedUser || email === 'user') && String(usuario.password || '').trim() === normalizedPassword;
+  });
+
+  if (!foundUser) {
+    return res.status(401).json({ message: 'Credenciales inválidas. Usa user / Admin123' });
+  }
+
+  return res.json({
+    ok: true,
+    user: {
+      id: foundUser.id,
+      nombre: foundUser.nombre,
+      email: foundUser.email,
+      rol: foundUser.rol || 'admin'
+    }
+  });
+});
+
+app.get('/api/roles', (req, res) => {
+  res.json(ROLE_DEFINITIONS);
 });
 
 // Servicio de clientes.
@@ -68,9 +155,26 @@ app.get('/api/clientes/:id', (req, res) => {
 });
 
 app.post('/api/clientes', (req, res) => {
+  if (!hasPermission(req, 'gestionar_clientes')) {
+    return res.status(403).json({ message: 'No tienes permisos suficientes para crear clientes. Solo el Super Admin puede hacerlo.' });
+  }
+
   try {
     const nuevoCliente = crearCliente(req.body);
     res.status(201).json(nuevoCliente);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+
+app.put('/api/clientes/:id', (req, res) => {
+  if (!hasPermission(req, 'gestionar_clientes')) {
+    return res.status(403).json({ message: 'No tienes permisos suficientes para editar clientes. Solo el Super Admin puede hacerlo.' });
+  }
+
+  try {
+    const clienteActualizado = actualizarCliente(req.params.id, req.body);
+    res.json(clienteActualizado);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
@@ -92,9 +196,26 @@ app.get('/api/contratos/:id', (req, res) => {
 });
 
 app.post('/api/contratos', (req, res) => {
+  if (!hasPermission(req, 'gestionar_contratos')) {
+    return res.status(403).json({ message: 'No tienes permisos suficientes para crear contratos. Solo el Super Admin puede hacerlo.' });
+  }
+
   try {
     const nuevoContrato = crearContrato(req.body);
     res.status(201).json(nuevoContrato);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+
+app.put('/api/contratos/:id', (req, res) => {
+  if (!hasPermission(req, 'gestionar_contratos')) {
+    return res.status(403).json({ message: 'No tienes permisos suficientes para editar contratos. Solo el Super Admin puede hacerlo.' });
+  }
+
+  try {
+    const contratoActualizado = actualizarContrato(req.params.id, req.body);
+    res.json(contratoActualizado);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
@@ -116,9 +237,26 @@ app.get('/api/planes/:id', (req, res) => {
 });
 
 app.post('/api/planes', (req, res) => {
+  if (!hasPermission(req, 'gestionar_planes')) {
+    return res.status(403).json({ message: 'No tienes permisos suficientes para crear planes. Solo el Super Admin puede hacerlo.' });
+  }
+
   try {
     const nuevoPlan = crearPlan(req.body);
     res.status(201).json(nuevoPlan);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+
+app.put('/api/planes/:id', (req, res) => {
+  if (!hasPermission(req, 'gestionar_planes')) {
+    return res.status(403).json({ message: 'No tienes permisos suficientes para editar planes. Solo el Super Admin puede hacerlo.' });
+  }
+
+  try {
+    const planActualizado = actualizarPlan(req.params.id, req.body);
+    res.json(planActualizado);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
@@ -194,6 +332,19 @@ app.post('/api/servicios', (req, res) => {
   try {
     const nuevoServicio = crearServicio(req.body);
     res.status(201).json(nuevoServicio);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+
+app.post('/api/servicios/:id/activar', (req, res) => {
+  if (!hasPermission(req, 'activar_servicios')) {
+    return res.status(403).json({ message: 'No tienes permiso para activar servicios. El técnico puede activar solo servicios asociados a contratos válidos.' });
+  }
+
+  try {
+    const servicioActivado = activarServicio(req.params.id);
+    res.json(servicioActivado);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }

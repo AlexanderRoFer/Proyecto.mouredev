@@ -165,3 +165,55 @@ test('POST /api/servicios rechaza contratos o planes no válidos', async () => {
   assert.equal(response.status, 400);
   assert.match(response.body.message, /contrato/i);
 });
+
+test('PUT /api/clientes/:id actualiza los datos y el estado del cliente', async () => {
+  const response = await request(app)
+    .put('/api/clientes/1')
+    .send({
+      nombre: 'Ana Gómez Actualizada',
+      documento: '1010101010',
+      telefono: '3100000000',
+      email: 'ana.nueva@empresa.com',
+      direccion: 'Nueva dirección',
+      estado: 'inactivo'
+    });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.nombre, 'Ana Gómez Actualizada');
+  assert.equal(response.body.estado, 'inactivo');
+});
+
+test('GET /api/roles devuelve los roles permitidos del sistema', async () => {
+  const response = await request(app).get('/api/roles');
+
+  assert.equal(response.status, 200);
+  assert.ok(response.body.super_admin);
+  assert.ok(response.body.tecnico);
+  assert.ok(Array.isArray(response.body.super_admin.permisos));
+  assert.ok(Array.isArray(response.body.tecnico.permisos));
+});
+
+test('POST /api/servicios/1/activar permite al técnico activar un servicio asociado a contrato y plan', async () => {
+  const response = await request(app)
+    .post('/api/servicios/1/activar')
+    .set('X-User-Role', 'tecnico');
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.estado, 'activo');
+  assert.equal(response.body.clienteId, 1);
+});
+
+test('POST /api/planes rechaza creación por técnico', async () => {
+  const response = await request(app)
+    .post('/api/planes')
+    .set('X-User-Role', 'tecnico')
+    .send({
+      nombre: 'Plan técnico',
+      tipoServicio: 'internet',
+      precio: 150000,
+      velocidad: '500 Mbps'
+    });
+
+  assert.equal(response.status, 403);
+  assert.match(response.body.message, /permiso|acceso|super admin/i);
+});
